@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PS4 14.04 HEN - TopTech</title>
+<style>
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+  }
+  @keyframes scan {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 40px; }
+  }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: #05080c;
+    color: #b8c9d4;
+    font: 15px/1.5 "Consolas", "Courier New", monospace;
+  }
+  body { height: 100vh; overflow: hidden; }
+  body::before {
+    content: "";
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+    pointer-events: none; z-index: 0;
+    background:
+      linear-gradient(rgba(0, 240, 255, .03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, .03) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  body::after {
+    content: "";
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+    pointer-events: none; z-index: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0, 0, 0, .12) 2px, rgba(0, 0, 0, .12) 4px
+    );
+    animation: scan 8s linear infinite;
+  }
+  #brand {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    background: linear-gradient(180deg, #0a1218 0%, #070d12 100%);
+    border-bottom: 1px solid #1a3a45;
+    box-shadow: 0 1px 0 rgba(0, 240, 255, .15);
+  }
+  .brand-left { display: flex; align-items: center; }
+  .brand-left img {
+    width: 30px; height: 30px; border-radius: 4px;
+    border: 1px solid #1a4a55; margin-right: 10px;
+  }
+  #brand b {
+    font-size: 16px; font-weight: 700; letter-spacing: .22em;
+    text-transform: uppercase; color: #e8f7fc;
+    text-shadow: 0 0 12px rgba(0, 240, 255, .35);
+  }
+  .brand-right {
+    display: flex; align-items: center; flex-wrap: wrap;
+    font-size: 12px; letter-spacing: .04em;
+  }
+  .brand-right a {
+    color: #5eead4; text-decoration: none;
+    border-bottom: 1px solid rgba(94, 234, 212, .25);
+    margin-left: 18px;
+  }
+  .brand-right a:first-child { margin-left: 0; }
+  .brand-right .sep { color: #1a3a45; margin: 0 0 0 18px; }
+
+  #main {
+    position: absolute; top: 50%; left: 50%;
+    width: 320px; max-width: 86%;
+    margin: -160px 0 0 -160px;
+    z-index: 1; text-align: center;
+  }
+  #fw {
+    font-size: 13px; letter-spacing: .18em; text-transform: uppercase;
+    color: #6b8494; margin: 0 0 18px;
+  }
+  #gobtn {
+    width: 100%; padding: 22px 12px;
+    border: 1px solid #1a5a48; background: rgba(8, 18, 24, .92);
+    color: #34d399; font: 700 28px/1 Consolas, "Courier New", monospace;
+    letter-spacing: .2em; text-transform: uppercase;
+    box-shadow: 0 0 24px rgba(52, 211, 153, .12);
+  }
+  #gobtn:focus { outline: 2px solid #5eead4; }
+  #gobtn[disabled] {
+    color: #4a6070; border-color: #1a3a45;
+    box-shadow: none;
+  }
+  #gobtn.done {
+    color: #34d399; border-color: #1a5a48;
+    box-shadow: 0 0 28px rgba(52, 211, 153, .22);
+  }
+  #gobtn.bad {
+    color: #f87171; border-color: #5a1a1a;
+    box-shadow: 0 0 28px rgba(248, 113, 113, .18);
+  }
+  #rail {
+    height: 8px; margin: 18px 0 12px;
+    background: #0a1218; border: 1px solid #1a3a45; overflow: hidden;
+  }
+  #fill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, #0e7480, #5eead4);
+    box-shadow: 0 0 12px rgba(94, 234, 212, .45);
+  }
+  #fill.done { background: #34d399; }
+  #fill.bad { background: #f87171; }
+  #gostat {
+    min-height: 20px; font-size: 12px; letter-spacing: .06em;
+    color: #4a6070;
+  }
+  #gostat.ok { color: #34d399; }
+  #gostat.bad { color: #f87171; }
+  #hint {
+    margin-top: 16px; font-size: 11px; color: #3a4a55;
+    letter-spacing: .04em;
+  }
+  /* Hidden hooks the bootstrap / stages expect. */
+  #state, #out { display: none; }
+</style>
+</head>
+<body>
+<div id="brand">
+  <div class="brand-left">
+    <img src="../logo_raw.png" alt="" width="30" height="30"><b>TopTech</b>
+  </div>
+  <div class="brand-right">
+    <a href="tel:+963935446807">+963935446807</a>
+    <span class="sep">|</span>
+    <a href="http://www.toptech.com.sy" target="_blank" rel="noopener">www.toptech.com.sy</a>
+  </div>
+</div>
+
+<div id="state"></div>
+<div id="out"></div>
+
+<div id="main">
+  <div id="fw">firmware 14.04</div>
+  <button id="gobtn" disabled>WAIT</button>
+  <div id="rail"><div id="fill"></div></div>
+  <div id="gostat">building primitive...</div>
+  <div id="hint">one press per boot · do not refresh</div>
+</div>
+
+<script>
+/* Push the bootstrap's required query flags without navigating. */
+(function () {
+  var Q = "h1=1&repl=1&verbose=1&slots=5000000&primattempts=3";
+  var BARE = location.pathname;
+  function set(q) {
+    try {
+      history.replaceState(null, "", q ? BARE + "?" + q : BARE);
+    } catch (e) {}
+  }
+  if (location.search.indexOf("slots=") < 0) set(Q);
+  window.__cleanBar = function () { set(""); };
+})();
+</script>
+
+<!-- Client-side /cmd runner — must load before the bootstrap. -->
+<script src="cmd_shim.js"></script>
+
+<script>
+(function () {
+  var b = document.getElementById("gobtn");
+  var s = document.getElementById("gostat");
+  var f = document.getElementById("fill");
+  var armed = false;
+  var pressed = false;
+
+  function get(u, cb) {
+    var x = new XMLHttpRequest();
+    x.open("GET", u + (u.indexOf("?") < 0 ? "?" : "&") + "_=" + (+new Date()), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      cb(x.status, j);
+    };
+    try { x.send(null); } catch (e) { cb(0, null); }
+  }
+
+  var waited = 0;
+  var arm = setInterval(function () {
+    waited += 1000;
+    get("/jbstat", function (st, j) {
+      if (j && j.page_alive && !armed && !pressed) {
+        armed = true;
+        clearInterval(arm);
+        if (window.__cleanBar) window.__cleanBar();
+        b.disabled = false;
+        b.textContent = "JB";
+        s.textContent = "ready — press JB";
+        s.className = "ok";
+        try { b.focus(); } catch (e) {}
+      }
+    });
+    if (waited > 240000 && !armed) {
+      clearInterval(arm);
+      b.className = "bad";
+      s.className = "bad";
+      s.textContent = "primitive did not come up — cold boot and reload";
+    }
+  }, 1000);
+
+  b.onclick = function () {
+    if (b.disabled || pressed) return;
+    pressed = true;
+    b.disabled = true;
+    b.textContent = "RUN";
+    s.className = "";
+    s.textContent = "";
+    get("/jb", function (st, j) {
+      if (!j || !j.ok) {
+        b.className = "bad";
+        s.className = "bad";
+        s.textContent = (j && j.why) || ("http " + st);
+        return;
+      }
+      var poll = setInterval(function () {
+        get("/jbstat", function (st2, k) {
+          if (!k) return;
+          var tot = k.total || 7;
+          f.style.width = Math.round((k.step || 0) / tot * 100) + "%";
+          if (k.state === "running") {
+            b.textContent = "RUN " + (k.step || 0) + "/" + tot;
+            s.textContent = k.phase || "";
+          } else if (k.state === "done") {
+            clearInterval(poll);
+            f.className = "done";
+            f.style.width = "100%";
+            b.className = "done";
+            b.textContent = "DONE";
+            s.className = "ok";
+            s.textContent = "HEN launched";
+          } else if (k.state === "failed") {
+            clearInterval(poll);
+            f.className = "bad";
+            b.className = "bad";
+            b.textContent = "STOP";
+            s.className = "bad";
+            s.textContent = k.err || "stopped";
+          }
+        });
+      }, 1000);
+    });
+  };
+})();
+</script>
+
+<script>
+(function () {
+  var m = document.createElement("script");
+  m.type = "module";
+  m.src = "./chain_afunix.js?v=fw1404-toptech1";
+  document.body.appendChild(m);
+})();
+</script>
+</body>
+</html>

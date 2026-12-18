@@ -1,0 +1,25 @@
+CACHE MANIFEST
+# rev 20261218-toptech-1404
+
+CACHE:
+index.html
+1404/jb.html
+1404/cmd_shim.js
+1404/chain_afunix.js
+1404/core.js
+1404/mem.js
+1404/int64.js
+1404/ps4_offsets.js
+1404/rpc_worker.js
+1404/payload.bin
+1404/hen.bin
+1404/kpayload.bin
+1404/fw14_patch_kexec_1404.js
+1404/stages/01_fire_bh.js
+1404/stages/02_hen_def.js
+1404/patches/hen_1404_v2.bin
+1404/patches/1404patch.bin
+logo_raw.png
+
+NETWORK:
+*

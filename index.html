@@ -166,15 +166,17 @@
         if (v === 5.05 || v === 5.07)   return "505";      // 5.05 / 5.07
         if (v >= 7.00  && v <= 8.52)    return "700";      // 7.00 - 8.52 (PSFree/Lapse)
         if (v >= 13.02 && v <= 13.52)   return "ps413x";   // TopTech 13.02 - 13.52
+        if (v === 14.04)               return "1404";     // saudid0s/1404hen
         if (v >= 9.00  && v <= 14.02)   return "wobkot";   // 9.00 - 14.02 (wobkot)
         return null;
     }
 
     var CHAINS = {
-        "505":    { label: "5.05",        installer: "cache505.html",    run: { src: "505/exploit.js", module: false } },
-        "700":    { label: "7.00 - 8.52", installer: "cache700.html",    run: { src: "700/alert.js",   module: true  } },
-        "wobkot": { label: "9.00 - 14.02",installer: "cachewobkot.html", run: { src: "wobkot/main.js", module: false } },
-        "ps413x": { label: "13.02 - 13.52",installer: "cache.html",      run: { redirect: "jb.html" } }
+        "505":    { label: "5.05",         installer: "cache505.html",    run: { src: "505/exploit.js", module: false } },
+        "700":    { label: "7.00 - 8.52",  installer: "cache700.html",    run: { src: "700/alert.js",   module: true  } },
+        "wobkot": { label: "9.00 - 14.02", installer: "cachewobkot.html", run: { src: "wobkot/main.js", module: false } },
+        "ps413x": { label: "13.02 - 13.52",installer: "cache.html",       run: { redirect: "jb.html" } },
+        "1404":   { label: "14.04",        installer: "cache1404.html",   run: { redirect: "1404/jb.html" } }
     };
 
     var forced = params.get("chain");                // optional manual override (?chain=700)
@@ -182,7 +184,7 @@
                 : (isPS4 ? pickChain(fw) : null);
 
     // --- firmware band badges ----------------------------------------------
-    var order = ["505", "700", "wobkot", "ps413x"];
+    var order = ["505", "700", "wobkot", "ps413x", "1404"];
     var html = "";
     for (var i = 0; i < order.length; i++) {
         var id = order[i];
@@ -201,7 +203,7 @@
         setState("UNSUPPORTED FIRMWARE", "warn");
         setMsg(isPS4
             ? "Unsupported firmware: <span style='color:#f87171'>" + fwStr + "</span>"
-            : "Only for PS4 &middot; 5.05, 7.00-8.52, 9.00-14.02");
+            : "Only for PS4 &middot; 5.05, 7.00-8.52, 9.00-14.02, 14.04");
         return;
     }
 
