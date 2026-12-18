@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" manifest="cache.appcache">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PS4 Jailbreak Modded By: TopTech</title>
+<title>PS4 Jailbreak - TopTech</title>
 <style>
   @keyframes pulse {
     0%, 100% { opacity: 1; }
@@ -98,32 +98,30 @@
     border-color: #1a5a48;
     box-shadow: 0 0 10px rgba(52, 211, 153, .18);
   }
-  .fw.off {
-    color: #f87171;
-    border-color: #5a1a1a;
-  }
   #det {
-    font-size: 13px; color: #6b8494; margin: 0 0 8px;
+    font-size: 13px; color: #6b8494; margin: 0 0 12px;
     padding: 10px 12px;
     background: rgba(8, 18, 24, .85);
     border: 1px solid #1a3a45;
     border-left: 3px solid #00d4e8;
   }
   #det b { color: #5eead4; font-weight: 700; }
+  #msgs {
+    font-size: 22px; font-weight: 700; margin: 10px 0 8px;
+    letter-spacing: .04em; color: #e8f7fc;
+    min-height: 28px;
+  }
   #cache {
     font-size: 12px; color: #4a6070; margin: 0;
     letter-spacing: .06em; min-height: 16px;
   }
   #cache.cacheok { color: #34d399; }
-  .ok { color: #34d399; }
-  .bad { color: #f87171; }
-  .warn { color: #f0d060; }
+  #console {
+    display: block; white-space: pre-wrap;
+    font: 12px/1.5 Consolas, "Courier New", monospace;
+    color: #9ec4d4; margin-top: 14px;
+  }
 </style>
-<script>
-if (window.applicationCache && window.applicationCache.status == 0) {
-    window.location.replace("cache.html");
-}
-</script>
 </head>
 <body>
 <div id="brand">
@@ -140,116 +138,99 @@ if (window.applicationCache && window.applicationCache.status == 0) {
   <div id="state">detecting firmware...</div>
   <div id="fws"></div>
   <div id="det"></div>
+  <h1 id="msgs">Loading... Please Wait</h1>
   <div id="cache"></div>
+  <pre id="console"></pre>
 </div>
 <script>
 (function () {
     var stateEl = document.getElementById("state");
-    var detEl = document.getElementById("det");
-    var cacheEl = document.getElementById("cache");
-    var fwsEl = document.getElementById("fws");
-    function setState(t, c) { stateEl.textContent = t; stateEl.className = c || ""; }
-    function setCache(t, ok) { cacheEl.textContent = t; cacheEl.className = ok ? "cacheok" : ""; }
+    var detEl   = document.getElementById("det");
+    var fwsEl   = document.getElementById("fws");
+    var msgsEl  = document.getElementById("msgs");
+    function setState(t, c) { if (stateEl) { stateEl.textContent = t; stateEl.className = c || ""; } }
+    function setMsg(t)      { if (msgsEl)  { msgsEl.innerHTML = t; } }
 
     var params = new URLSearchParams(location.search);
 
-    // Firmwares with measured kernel table — KEEP IN SYNC with ps4_offsets.js
-    var SUPPORTED = { 1302: 1, 1304: 1, 1350: 1, 1352: 1 };
-    var FW_LABELS = { 1302: "13.02", 1304: "13.04", 1350: "13.50", 1352: "13.52" };
+    // --- firmware detection -------------------------------------------------
+    var m = /PlayStation\s*4[\/ ]([\d.]+)/i.exec(navigator.userAgent);
+    var isPS4 = !!m;
+    var fwStr = isPS4 ? m[1] : null;
+    var fw    = isPS4 ? parseFloat(fwStr) : NaN;
 
-    var key = null, fwnum = null;
-    var m = /PlayStation\s+4[\/ ](\d+)\.(\d+)/.exec(navigator.userAgent);
-    if (m) {
-        var ms = parseInt(m[2], 16).toString(16);
-        if (ms.length < 2) ms = "0" + ms;
-        key = m[1] + "." + ms;
-        fwnum = parseInt(m[1], 10) * 100 + parseInt(ms, 10);
+    // --- chain routing ------------------------------------------------------
+    // Each firmware band maps to a self-contained exploit chain + manifest so
+    // a console only ever downloads the files for its own firmware.
+    function pickChain(v) {
+        if (v === 5.05 || v === 5.07)   return "505";      // 5.05 / 5.07
+        if (v >= 7.00  && v <= 8.52)    return "700";      // 7.00 - 8.52 (PSFree/Lapse)
+        if (v >= 13.02 && v <= 13.52)   return "ps413x";   // TopTech 13.02 - 13.52
+        if (v >= 9.00  && v <= 14.02)   return "wobkot";   // 9.00 - 14.02 (wobkot)
+        return null;
     }
 
-    var forced    = params.get("force") === "1";
-    var supported = forced || (fwnum !== null && SUPPORTED[fwnum] === 1);
+    var CHAINS = {
+        "505":    { label: "5.05",        installer: "cache505.html",    run: { src: "505/exploit.js", module: false } },
+        "700":    { label: "7.00 - 8.52", installer: "cache700.html",    run: { src: "700/alert.js",   module: true  } },
+        "wobkot": { label: "9.00 - 14.02",installer: "cachewobkot.html", run: { src: "wobkot/main.js", module: false } },
+        "ps413x": { label: "13.02 - 13.52",installer: "cache.html",      run: { redirect: "jb.html" } }
+    };
 
+    var forced = params.get("chain");                // optional manual override (?chain=700)
+    var chainId = (forced && CHAINS[forced]) ? forced
+                : (isPS4 ? pickChain(fw) : null);
+
+    // --- firmware band badges ----------------------------------------------
+    var order = ["505", "700", "wobkot", "ps413x"];
     var html = "";
-    for (var id in FW_LABELS) {
-        if (!FW_LABELS.hasOwnProperty(id)) continue;
-        var cls = "fw";
-        if (fwnum === parseInt(id, 10)) cls += supported ? " on" : " off";
-        html += '<span class="' + cls + '">' + FW_LABELS[id] + "</span>";
+    for (var i = 0; i < order.length; i++) {
+        var id = order[i];
+        html += '<span class="fw' + (id === chainId ? " on" : "") + '">' + CHAINS[id].label + "</span>";
     }
-    fwsEl.innerHTML = html;
+    if (fwsEl) fwsEl.innerHTML = html;
 
-    detEl.innerHTML = "firmware <b>" + (key || "unknown") + "</b>"
-        + " &middot; supported <b>" + (supported ? "yes" : "no") + "</b>"
-        + (forced ? " &middot; forced via ?force=1" : "");
-
-    var target = "jb.html" + location.search;
-
-    function go() {
-        setState("loading chain...", "warn");
-        location.replace(target);
+    if (detEl) {
+        detEl.innerHTML = "firmware <b>" + (isPS4 ? fwStr : "non-PS4") + "</b>"
+            + " &middot; chain <b>" + (chainId || "unsupported") + "</b>"
+            + (forced ? " &middot; forced via ?chain=" + forced : "");
     }
 
-    function waitForTap(msg, action) {
-        setState(msg, "warn");
-        function fire() {
-            window.removeEventListener("click",   fire);
-            window.removeEventListener("keydown", fire);
-            action();
-        }
-        window.addEventListener("click", fire);
-        window.addEventListener("keydown", fire);
-    }
-
-    if (!supported) {
-        waitForTap("UNSUPPORTED FIRMWARE — press X or tap to run anyway", go);
+    // --- unsupported --------------------------------------------------------
+    if (!chainId) {
+        setState("UNSUPPORTED FIRMWARE", "warn");
+        setMsg(isPS4
+            ? "Unsupported firmware: <span style='color:#f87171'>" + fwStr + "</span>"
+            : "Only for PS4 &middot; 5.05, 7.00-8.52, 9.00-14.02");
         return;
     }
 
+    var chain = CHAINS[chainId];
+
+    // --- not cached yet -> install this chain's offline cache ---------------
     var ac = window.applicationCache;
-    if (!ac || !document.documentElement.hasAttribute("manifest")) {
-        go();
-    } else if (!navigator.onLine) {
-        setCache("offline — from cache", true);
-        go();
-    } else if (ac.status === ac.IDLE) {
-        setCache("cached", true);
-        go();
-    } else if (ac.status === ac.UPDATEREADY) {
-        try { ac.swapCache(); } catch (e) {}
-        setCache("update downloaded", true);
-        waitForTap("UPDATE READY — press X or tap to reload & run",
-                   function () { location.reload(); });
-    } else {
-        setCache("checking cache...");
-        ac.addEventListener("downloading",
-            function () { setCache("caching for offline (first run)..."); }, false);
-        ac.addEventListener("progress", function (e) {
-            if (e && e.total)
-                setCache("caching " + Math.round((e.loaded / e.total) * 100) + "%");
-        }, false);
-        ac.addEventListener("cached", function () {
-            setCache("cached for offline use", true);
-            waitForTap("CACHED (first run) — press X or tap to run", go);
-        }, false);
-        ac.addEventListener("updateready", function () {
-            try { ac.swapCache(); } catch (e) {}
-            setCache("update downloaded", true);
-            waitForTap("UPDATE READY — press X or tap to reload & run",
-                       function () { location.reload(); });
-        }, false);
-        ac.addEventListener("noupdate", function () {
-            setCache("cached — offline ready", true);
-            go();
-        }, false);
-        ac.addEventListener("error", function () {
-            setCache("cache unavailable");
-            waitForTap("CACHE FAILED — press X or tap to run anyway", go);
-        }, false);
-        ac.addEventListener("obsolete", function () {
-            setCache("cache obsolete");
-            waitForTap("CACHE OBSOLETE — press X or tap to run", go);
-        }, false);
+    if (!ac || ac.status === 0) {
+        setState("installing cache...", "warn");
+        location.replace(chain.installer + location.search);
+        return;
     }
+
+    // --- cached -> run the chain -------------------------------------------
+    setState("loading chain...", "warn");
+
+    if (chain.run.redirect) {
+        location.replace(chain.run.redirect + location.search);
+        return;
+    }
+
+    setMsg("Loading GoldHEN v2.4b18.14... Please Wait");
+    var s = document.createElement("script");
+    if (chain.run.module) s.type = "module";
+    s.src = chain.run.src;
+    s.onerror = function () {
+        setMsg("Content not Found! - Clear Browser Data and Re-Install Cache ...");
+    };
+    document.head.appendChild(s);
 })();
 </script>
 </body>
